@@ -33,6 +33,7 @@ def get_certificate_info(hostname: str, port: int, min_tls_version: ssl.TLSVersi
         # Conditionally set server_hostname for SNI. If it's an IP, don't use SNI.
         if is_ip:
             wrapped_server_hostname = None
+            context.check_hostname = False  # Disable hostname checking for IP addresses
             print(f"Connecting to IP address {hostname}. SNI will not be used.")
         else:
             wrapped_server_hostname = hostname
