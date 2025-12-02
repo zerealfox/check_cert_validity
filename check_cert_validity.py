@@ -7,6 +7,15 @@ import argparse
 from datetime import datetime, timezone
 from cryptography import x509
 from cryptography.x509.oid import NameOID, ExtensionOID
+import ipaddress
+
+def is_ip_address(address):
+    """Checks if the given string is a valid IP address."""
+    try:
+        ipaddress.ip_address(address)
+        return True
+    except ValueError:
+        return False
 
 def get_certificate_info(hostname: str, port: int, min_tls_version: ssl.TLSVersion):
     """
@@ -19,8 +28,17 @@ def get_certificate_info(hostname: str, port: int, min_tls_version: ssl.TLSVersi
         
         print(f"Attempting connection with {min_tls_version.name} or higher...")
 
+        is_ip = is_ip_address(hostname)
+        
+        # Conditionally set server_hostname for SNI. If it's an IP, don't use SNI.
+        if is_ip:
+            wrapped_server_hostname = None
+            print(f"Connecting to IP address {hostname}. SNI will not be used.")
+        else:
+            wrapped_server_hostname = hostname
+
         with socket.create_connection((hostname, port), timeout=5) as sock:
-            with context.wrap_socket(sock, server_hostname=hostname) as sslsock:
+            with context.wrap_socket(sock, server_hostname=wrapped_server_hostname) as sslsock:
                 print(f"Successfully connected using: {sslsock.version()}")
                 der_cert = sslsock.getpeercert(binary_form=True)
                 if not der_cert:
@@ -121,3 +139,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
